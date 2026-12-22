@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Калории по фото</title>
+
+  <!-- Настройки для добавления на экран «Домой» в Safari (iOS 18) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Калории" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%2310b981'/><text x='90' y='118' font-size='88' text-anchor='middle' fill='white'>🥗</text></svg>" />
+
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --accent-soft: #d1fae5;
+      --danger: #ef4444;
+      --danger-soft: #fee2e2;
+      --warn: #f59e0b;
+      --warn-soft: #fef3c7;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+      --radius: 18px;
+      --nav-h: 72px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b110e;
+        --card: #151e19;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #26332c;
+        --accent: #34d399;
+        --accent-dark: #10b981;
+        --accent-soft: #064e3b;
+        --danger: #f87171;
+        --danger-soft: #450a0a;
+        --warn: #fbbf24;
+        --warn-soft: #451a03;
+        --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b110e;
+      --card: #151e19;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #26332c;
+      --accent: #34d399;
+      --accent-dark: #10b981;
+      --accent-soft: #064e3b;
+      --danger: #f87171;
+      --danger-soft: #450a0a;
+      --warn: #fbbf24;
+      --warn-soft: #451a03;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+
+    .tab { display: none; }
+    .tab.active { display: block; animation: fade .2s ease; }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 17px;
+      margin: 0 0 12px;
+      font-weight: 700;
+    }
+
+    .card h3 {
+      font-size: 15px;
+      margin: 14px 0 8px;
+      font-weight: 600;
+    }
+
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    .btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform .08s ease, opacity .15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-sm {
+      padding: 10px 12px;
+      font-size: 14px;
+      border-radius: 11px;
+      width: auto;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px; /* предотвращает зум в Safari */
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 70px; }
+
+    label.field {
+      display: block;
+      margin-bottom: 12px;
+    }
+    label.field span {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--muted);
+    }
+
+    .check-list {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .check-item input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Кольцо калорий */
+    .ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .ring-box {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      flex-shrink: 0;
+    }
+    .ring-box svg {
+      transform: rotate(-90deg);
+      width: 136px;
+      height: 136px;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring-val { font-size: 24px; font-weight: 800; line-height: 1.1; }
+    .ring-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .macro-bars { flex: 1; display: grid; gap: 10px; }
+    .macro-row { font-size: 13px; }
+    .macro-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 600; }
+    .bar-bg { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
+
+    /* Фото и результат */
+    .preview-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .ing-item {
+      display: grid;
+      grid-template-columns: 1fr 84px auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .ing-item:last-child { border-bottom: none; }
+    .ing-name { font-weight: 600; font-size: 14px; }
+    .ing-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ing-grams { padding: 8px !important; font-size: 15px !important; text-align: center; }
+
+    .alert {
+      padding: 13px 14px;
+      border-radius: 13px;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-error { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+    .alert-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+    .alert-ok { background: var(--accent-soft); color: var(--accent-dark); }
+
+    /* Недельный график */
+    .chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 150px;
+      padding-top: 18px;
+    }
+    .chart-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .chart-val { font-size: 10px; color: var(--muted); }
+    .chart-bar {
+      width: 100%;
+      max-width: 30px;
+      border-radius: 8px 8px 4px 4px;
+      background: var(--accent);
+      min-height: 6px;
+      transition: height .3s ease;
+    }
+    .chart-bar.empty { background: var(--border); }
+    .chart-day { font-size: 11px; font-weight: 600; color: var(--muted); }
+
+    .diary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .diary-item:last-child { border-bottom: none; }
+
+    .goal-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--bg);
+      transition: border-color .15s, background .15s;
+    }
+    .goal-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .goal-card .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+    .goal-card strong { font-size: 16px; }
+
+    /* Нижняя навигация */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 8px 6px calc(env(safe-area-inset-bottom) + 8px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    nav.bottom-nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      cursor: pointer;
+    }
+    nav.bottom-nav button .ico { font-size: 22px; line-height: 1; }
+    nav.bottom-nav button.active { color: var(--accent-dark); }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      margin-bottom: 8px;
+    }
+    .menu-box {
+      white-space: pre-wrap;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🥗 Калории по фото</h1>
+  <button class="icon-btn" id="themeBtn" title="Сменить тему">🌓</button>
+</header>
+
+<main>
+  <div id="globalAlert" class="alert alert-error"></div>
+
+  <!-- ВКЛАДКА 1: ГЛАВНАЯ (ФОТО + КОЛЬЦО) -->
+  <section id="tab-home" class="tab active">
+    <div class="card">
+      <div class="ring-wrap">
+        <div class="ring-box">
+          <svg viewBox="0 0 136 136">
+            <circle cx="68" cy="68" r="56" fill="none" stroke="var(--border)" stroke-width="12" />
+            <circle id="ringProgress" cx="68" cy="68" r="56" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-val" id="ringEaten">0</div>
+            <div class="ring-sub" id="ringTarget">из — ккал</div>
+          </div>
+        </div>
+        <div class="macro-bars">
+          <div class="macro-row">
+            <div class="macro-head"><span>Белки</span><span id="mProt">0 г</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barProt" style="width:0%"></div></div>
+          </div>
+          <div class="macro-row">
+            <div class="macro-head"><span>Жиры</span><span id="mFat">0 г</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barFat" style="width:0%"></div></div>
+          </div>
+          <div class="macro-row">
+            <div class="macro-head"><span>Углеводы</span><span id="mCarb">0 г</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="barCarb" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Распознать еду по фото</h2>
+      <div class="grid-2">
+        <button class="btn btn-primary" onclick="document.getElementById('camInput').click()">📷 Сфотографировать</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('galInput').click()">🖼️ Галерея</button>
+      </div>
+      <input type="file" id="camInput" accept="image/*" capture="environment" class="hidden" />
+      <input type="file" id="galInput" accept="image/*" class="hidden" />
+
+      <img id="photoPreview" class="preview-img hidden" alt="Фото еды" />
+      <div id="analyzeStatus" class="muted" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Результат анализа -->
+    <div id="resultCard" class="card hidden">
+      <div class="pill" id="resTotals">—</div>
+      <h2 id="resDishName" style="margin-bottom:4px;">Блюдо</h2>
+      <p id="resAdvice" class="muted" style="margin-top:0;"></p>
+
+      <h3>Состав (можно исправить граммы)</h3>
+      <div id="ingList"></div>
+
+      <div style="margin-top:14px;">
+        <label class="field">
+          <span>Уточнить распознавание (например: «это булгур, а не рис»)</span>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="clarifyInput" placeholder="Что уточнить?" />
+            <button class="btn btn-secondary btn-sm" id="clarifyBtn">Уточнить</button>
+          </div>
+        </label>
+      </div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <button class="btn btn-primary" id="saveMealBtn">✅ В дневник</button>
+        <button class="btn btn-outline" id="discardMealBtn">Сбросить</button>
+      </div>
+    </div>
+
+    <!-- Что съесть дальше? -->
+    <div class="card">
+      <h2>Что съесть дальше?</h2>
+      <p class="muted" style="margin-top:0;">Подберу блюдо из продуктов, которые есть у вас дома, под остаток калорий на сегодня.</p>
+      <button class="btn btn-secondary" id="nextMealBtn">✨ Подобрать из моих продуктов</button>
+      <div id="nextMealOut" class="menu-box" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <!-- ВКЛАДКА 2: ДНЕВНИК И ГРАФИК -->
+  <section id="tab-diary" class="tab">
+    <div class="card">
+      <h2>График за 7 дней</h2>
+      <div class="chart" id="weekChart"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="diaryTitle">Сегодня</h2>
+      <div id="diaryList"></div>
+    </div>
+  </section>
+
+  <!-- ВКЛАДКА 3: ЦЕЛЬ И МЕНЮ -->
+  <section id="tab-plan" class="tab">
+    <div class="card">
+      <h2>Выберите цель</h2>
+      <div class="grid-2">
+        <div class="goal-card" id="goalLose" data-goal="lose">
+          <span class="emoji">📉</span>
+          <strong>Похудеть</strong>
+        </div>
+        <div class="goal-card" id="goalGain" data-goal="gain">
+          <span class="emoji">📈</span>
+          <strong>Набрать вес</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Анкета</h2>
+      <div class="grid-2">
+        <label class="field">
+          <span>Пол</span>
+          <select id="pSex">
+            <option value="male">Мужской</option>
+            <option value="female">Женский</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Возраст (лет)</span>
+          <input type="number" id="pAge" min="1" max="120" placeholder="28" />
+        </label>
+      </div>
+      <div class="grid-2">
+        <label class="field">
+          <span>Рост (см)</span>
+          <input type="number" id="pHeight" min="100" max="250" placeholder="175" />
+        </label>
+        <label class="field">
+          <span>Вес (кг)</span>
+          <input type="number" id="pWeight" min="25" max="300" step="0.1" placeholder="72" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Активность</span>
+        <select id="pActivity">
+          <option value="1.2">Минимальная (сидячая работа)</option>
+          <option value="1.375">Лёгкая (1–3 тренировки в неделю)</option>
+          <option value="1.55">Средняя (3–5 тренировок в неделю)</option>
+          <option value="1.725">Высокая (6–7 тренировок в неделю)</option>
+          <option value="1.9">Очень высокая (тяжёлый физ. труд)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Доступные продукты дома</span>
+        <textarea id="pProducts" placeholder="Например: куриная грудка, яйца, гречка, рис, булгур, огурцы, помидоры, творог, яблоки, оливковое масло"></textarea>
+      </label>
+      <label class="field">
+        <span>Аллергии и непереносимость</span>
+        <input type="text" id="pAllergies" placeholder="Например: орехи, лактоза (или оставьте пустым)" />
+      </label>
+
+      <h3>Есть ли что-то из перечисленного?</h3>
+      <div class="check-list">
+        <label class="check-item"><input type="checkbox" id="cPregnant" /> Беременность или кормление грудью</label>
+        <label class="check-item"><input type="checkbox" id="cDiabetes" /> Диабет</label>
+        <label class="check-item"><input type="checkbox" id="cKidney" /> Болезни почек</label>
+        <label class="check-item"><input type="checkbox" id="cHeart" /> Болезни сердца</label>
+        <label class="check-item"><input type="checkbox" id="cStomach" /> Болезни желудка (гастрит, язва и др.)</label>
+        <label class="check-item"><input type="checkbox" id="cEd" /> Расстройство пищевого поведения</label>
+      </div>
+
+      <button class="btn btn-primary" id="saveProfileBtn">Сохранить и рассчитать норму</button>
+    </div>
+
+    <div id="safetyAlert" class="alert alert-warn"></div>
+
+    <div id="normCard" class="card hidden">
+      <h2>Ваша дневная норма</h2>
+      <div id="normSummary" style="font-size:15px; line-height:1.5;"></div>
+      <button class="btn btn-secondary" id="genMenuBtn" style="margin-top:12px;">🍽️ Составить меню с заменами и списком покупок</button>
+      <div id="menuOut" class="menu-box" style="margin-top:12px;"></div>
+    </div>
+  </section>
+
+  <!-- ВКЛАДКА 4: НАСТРОЙКИ -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h2>Ключ Gemini API</h2>
+      <p class="muted" style="margin-top:0;">Ключ хранится только в вашем браузере (<code>localStorage</code>) и никуда не отправляется, кроме серверов Google Gemini API.</p>
+      <label class="field">
+        <span>API-ключ</span>
+        <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" />
+      </label>
+      <div class="grid-2">
+        <button class="btn btn-primary" id="saveKeyBtn">Сохранить ключ</button>
+        <button class="btn btn-outline" id="testKeyBtn">Проверить</button>
+      </div>
+      <div id="keyStatus" class="muted" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Данные</h2>
+      <button class="btn btn-danger" id="clearDataBtn">Очистить дневник и анкету</button>
+      <p class="muted" style="margin-top:8px;">Ключ API при этом не удаляется.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="active" data-tab="home"><span class="ico">📸</span>Фото</button>
+  <button data-tab="diary"><span class="ico">📊</span>Дневник</button>
+  <button data-tab="plan"><span class="ico">🥗</span>План</button>
+  <button data-tab="settings"><span class="ico">⚙️</span>Ключ</button>
+</nav>
+
+<script>
+(() => {
+  // Актуальные бесплатные модели Gemini API (автоматический fallback)
+  const GEMINI_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-1.5-flash"
+  ];
+
+  const LS = {
+    KEY: "kcal_gemini_key",
+    PROFILE: "kcal_profile",
+    DIARY: "kcal_diary",
+    THEME: "kcal_theme",
+    MENU: "kcal_last_menu"
+  };
+
+  let state = {
+    goal: "lose",
+    currentPhotoBase64: null,
+    currentMeal: null,
+    profile: loadJSON(LS.PROFILE, null),
+    diary: loadJSON(LS.DIARY, []),
+    activeModel: GEMINI_MODELS[0]
+  };
+
+  function loadJSON(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+  }
+  function saveJSON(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function showAlert(msg, type = "error") {
+    const el = document.getElementById("globalAlert");
+    el.className = `alert show alert-${type}`;
+    el.textContent = msg;
+    if (type === "ok") setTimeout(() => el.classList.remove("show"), 3500);
+  }
+  function hideAlert() {
+    document.getElementById("globalAlert").classList.remove("show");
+  }
+
+  // Тема
+  const savedTheme = localStorage.getItem(LS.THEME);
+  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const isDark = cur === "dark" || (!cur && matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(LS.THEME, next);
+  });
+
+  // Навигация
+  document.querySelectorAll("nav.bottom-nav button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      hideAlert();
+      if (btn.dataset.tab === "diary") renderDiary();
+    });
+  });
+
+  // Сжатие фото до 1280px JPEG
+  function resizeImageToJpegBase64(file, maxSize = 1280, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Не удалось прочитать файл фото."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Не удалось загрузить изображение."));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSize || height > maxSize) {
+            if (width >= height) {
+              height = Math.round(height * (maxSize / width));
+              width = maxSize;
+            } else {
+              width = Math.round(width * (maxSize / height));
+              height = maxSize;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          resolve({ dataUrl, base64: dataUrl.split(",")[1] });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Вызов Gemini API с fallback по моделям и понятными ошибками
+  async function callGemini(parts, expectJson = false) {
+    const key = (localStorage.getItem(LS.KEY) || "").trim();
+    if (!key) throw new Error("NO_KEY");
+    if (!navigator.onLine) throw new Error("NO_NET");
+
+    const body = {
+      contents: [{ role: "user", parts }],
+      generationConfig: {
+        temperature: 0.3,
+        ...(expectJson ? { responseMimeType: "application/json" } : {})
+      }
+    };
+
+    let lastError = null;
+    for (const model of GEMINI_MODELS) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error("Пустой ответ от модели.");
+          state.activeModel = model;
+          return text;
+        }
+
+        const errData = await res.json().catch(() => ({}));
+        const errMsg = (errData?.error?.message || "").toLowerCase();
+
+        if (res.status === 400 && (errMsg.includes("api key") || errMsg.includes("key not valid"))) {
+          throw new Error("INVALID_KEY");
+        }
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("INVALID_KEY");
+        }
+        if (res.status === 429 || errMsg.includes("quota") || errMsg.includes("rate limit")) {
+          lastError = new Error("QUOTA");
+          continue; // пробуем следующую модель
+        }
+        if (res.status === 404 || res.status >= 500) {
+          lastError = new Error(`MODEL_UNAVAILABLE: ${model}`);
+          continue; // пробуем следующую модель
+        }
+        lastError = new Error(errData?.error?.message || `Ошибка API (${res.status})`);
+      } catch (e) {
+        if (e.message === "INVALID_KEY") throw e;
+        if (e.name === "TypeError") throw new Error("NO_NET");
+        lastError = e;
+      }
+    }
+    throw lastError || new Error("Не удалось связаться с Gemini API.");
+  }
+
+  function formatApiError(err) {
+    if (err.message === "NO_KEY") return "Нет ключа Gemini API. Перейдите на вкладку «Ключ» и вставьте ваш ключ.";
+    if (err.message === "INVALID_KEY") return "Неверный ключ Gemini API. Проверьте ключ во вкладке «Ключ».";
+    if (err.message === "QUOTA") return "Лимит бесплатных запросов исчерпан. Подождите минуту и попробуйте снова.";
+    if (err.message === "NO_NET") return "Нет интернета или сервер Google недоступен.";
+    return "Ошибка: " + err.message;
+  }
+
+  function parseJsonSafely(raw) {
+    const cleaned = raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+    return JSON.parse(cleaned);
+  }
+
+  // Обработка фото
+  async function handlePhotoSelected(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    hideAlert();
+    const status = document.getElementById("analyzeStatus");
+    const preview = document.getElementById("photoPreview");
+    status.textContent = "Уменьшаю фото...";
+    try {
+      const { dataUrl, base64 } = await resizeImageToJpegBase64(file, 1280, 0.85);
+      state.currentPhotoBase64 = base64;
+      preview.src = dataUrl;
+      preview.classList.remove("hidden");
+      await analyzeFoodPhoto("");
+    } catch (err) {
+      status.textContent = "";
+      showAlert(formatApiError(err));
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  document.getElementById("camInput").addEventListener("change", handlePhotoSelected);
+  document.getElementById("galInput").addEventListener("change", handlePhotoSelected);
+
+  async function analyzeFoodPhoto(clarification) {
+    const status = document.getElementById("analyzeStatus");
+    status.innerHTML = `<span class="spinner" style="border-color:var(--border);border-top-color:var(--accent);vertical-align:-3px;margin-right:6px;"></span>Распознаю блюдо...`;
+    const prompt = `Ты нутрициолог. Проанализируй фото еды${clarification ? ` с учётом уточнения пользователя: "${clarification}"` : ""}.
+Верни ТОЛЬКО валидный JSON строго такого формата на русском языке:
+{
+  "dish": "Название блюда",
+  "advice": "Короткий практичный совет (1 предложение)",
+  "items": [
+    {
+      "name": "Название продукта",
+      "grams": 150,
+      "kcal": 200,
+      "protein": 20,
+      "fat": 5,
+      "carbs": 18
+    }
+  ]
+}
+Все числа должны быть неотрицательными. Значения kcal, protein, fat, carbs указывай для указанных grams.`;
+
+    try {
+      const raw = await callGemini([
+        { text: prompt },
+        { inline_data: { mime_type: "image/jpeg", data: state.currentPhotoBase64 } }
+      ], true);
+      const parsed = parseJsonSafely(raw);
+      if (!parsed.items || !Array.isArray(parsed.items)) throw new Error("Некорректный формат ответа.");
+      // Сохраняем исходные значения на 1 грамм для пересчёта
+      state.currentMeal = {
+        dish: parsed.dish || "Блюдо",
+        advice: parsed.advice || "",
+        items: parsed.items.map(it => {
+          const g = Math.max(1, Number(it.grams) || 100);
+          return {
+            name: it.name || "Продукт",
+            grams: g,
+            perG: {
+              kcal: (Number(it.kcal) || 0) / g,
+              protein: (Number(it.protein) || 0) / g,
+              fat: (Number(it.fat) || 0) / g,
+              carbs: (Number(it.carbs) || 0) / g
+            }
+          };
+        })
+      };
+      status.textContent = `Готово (модель: ${state.activeModel})`;
+      renderMealResult();
+    } catch (err) {
+      status.textContent = "";
+      showAlert(formatApiError(err));
+    }
+  }
+
+  function calcMealTotals(meal) {
+    return meal.items.reduce((acc, it) => {
+      acc.kcal += it.perG.kcal * it.grams;
+      acc.protein += it.perG.protein * it.grams;
+      acc.fat += it.perG.fat * it.grams;
+      acc.carbs += it.perG.carbs * it.grams;
+      return acc;
+    }, { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+  }
+
+  function renderMealResult() {
+    const card = document.getElementById("resultCard");
+    if (!state.currentMeal) { card.classList.add("hidden"); return; }
+    card.classList.remove("hidden");
+
+    const t = calcMealTotals(state.currentMeal);
+    document.getElementById("resDishName").textContent = state.currentMeal.dish;
+    document.getElementById("resAdvice").textContent = state.currentMeal.advice;
+    document.getElementById("resTotals").textContent =
+      `${Math.round(t.kcal)} ккал • Б ${Math.round(t.protein)}г • Ж ${Math.round(t.fat)}г • У ${Math.round(t.carbs)}г`;
+
+    const list = document.getElementById("ingList");
+    list.innerHTML = "";
+    state.currentMeal.items.forEach((it, idx) => {
+      const k = Math.round(it.perG.kcal * it.grams);
+      const p = Math.round(it.perG.protein * it.grams);
+      const f = Math.round(it.perG.fat * it.grams);
+      const c = Math.round(it.perG.carbs * it.grams);
+      const row = document.createElement("div");
+      row.className = "ing-item";
+      row.innerHTML = `
+        <div>
+          <div class="ing-name">${escapeHtml(it.name)}</div>
+          <div class="ing-sub">${k} ккал · Б ${p} · Ж ${f} · У ${c}</div>
+        </div>
+        <input class="ing-grams" type="number" min="0" max="3000" value="${Math.round(it.grams)}" />
+        <button class="icon-btn" style="width:36px;height:36px;font-size:15px;" title="Удалить">✕</button>
+      `;
+      row.querySelector("input").addEventListener("input", (e) => {
+        const val = Math.max(0, Number(e.target.value) || 0);
+        state.currentMeal.items[idx].grams = val;
+        const tot = calcMealTotals(state.currentMeal);
+        document.getElementById("resTotals").textContent =
+          `${Math.round(tot.kcal)} ккал • Б ${Math.round(tot.protein)}г • Ж ${Math.round(tot.fat)}г • У ${Math.round(tot.carbs)}г`;
+        row.querySelector(".ing-sub").textContent =
+          `${Math.round(it.perG.kcal * val)} ккал · Б ${Math.round(it.perG.protein * val)} · Ж ${Math.round(it.perG.fat * val)} · У ${Math.round(it.perG.carbs * val)}`;
+      });
+      row.querySelector("button").addEventListener("click", () => {
+        state.currentMeal.items.splice(idx, 1);
+        renderMealResult();
+      });
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById("clarifyBtn").addEventListener("click", () => {
+    const text = document.getElementById("clarifyInput").value.trim();
+    if (!state.currentPhotoBase64) return showAlert("Сначала загрузите фото.");
+    if (!text) return showAlert("Напишите, что нужно уточнить.");
+    analyzeFoodPhoto(text);
+  });
+
+  document.getElementById("saveMealBtn").addEventListener("click", () => {
+    if (!state.currentMeal) return;
+    const t = calcMealTotals(state.currentMeal);
+    state.diary.unshift({
+      id: Date.now(),
+      date: todayKey(),
+      time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
+      dish: state.currentMeal.dish,
+      kcal: Math.round(t.kcal),
+      protein: Math.round(t.protein),
+      fat: Math.round(t.fat),
+      carbs: Math.round(t.carbs)
+    });
+    saveJSON(LS.DIARY, state.diary);
+    state.currentMeal = null;
+    document.getElementById("resultCard").classList.add("hidden");
+    document.getElementById("photoPreview").classList.add("hidden");
+    document.getElementById("analyzeStatus").textContent = "";
+    document.getElementById("clarifyInput").value = "";
+    renderRing();
+    showAlert("Блюдо добавлено в дневник!", "ok");
+  });
+
+  document.getElementById("discardMealBtn").addEventListener("click", () => {
+    state.currentMeal = null;
+    document.getElementById("resultCard").classList.add("hidden");
+  });
+
+  // Кольцо калорий
+  function renderRing() {
+    const today = todayKey();
+    const todayMeals = state.diary.filter(m => m.date === today);
+    const sums = todayMeals.reduce((a, m) => ({
+      kcal: a.kcal + m.kcal,
+      protein: a.protein + m.protein,
+      fat: a.fat + m.fat,
+      carbs: a.carbs + m.carbs
+    }), { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+
+    const target = state.profile?.targetKcal || 0;
+    const circ = 351.86;
+    const pct = target > 0 ? Math.min(1, sums.kcal / target) : 0;
+    document.getElementById("ringProgress").style.strokeDashoffset = String(circ * (1 - pct));
+    document.getElementById("ringEaten").textContent = sums.kcal;
+    document.getElementById("ringTarget").textContent = target > 0 ? `из ${target} ккал` : "укажите цель";
+
+    // Примерные ориентиры БЖУ 30/30/40
+    const tProt = target ? Math.round((target * 0.30) / 4) : 100;
+    const tFat  = target ? Math.round((target * 0.30) / 9) : 65;
+    const tCarb = target ? Math.round((target * 0.40) / 4) : 200;
+
+    document.getElementById("mProt").textContent = `${sums.protein} / ${tProt} г`;
+    document.getElementById("mFat").textContent  = `${sums.fat} / ${tFat} г`;
+    document.getElementById("mCarb").textContent = `${sums.carbs} / ${tCarb} г`;
+
+    document.getElementById("barProt").style.width = `${Math.min(100, (sums.protein / tProt) * 100)}%`;
+    document.getElementById("barFat").style.width  = `${Math.min(100, (sums.fat / tFat) * 100)}%`;
+    document.getElementById("barCarb").style.width = `${Math.min(100, (sums.carbs / tCarb) * 100)}%`;
+  }
+
+  // Дневник и недельный график
+  function renderDiary() {
+    const chart = document.getElementById("weekChart");
+    chart.innerHTML = "";
+    const days = [];
+    let maxVal = state.profile?.targetKcal || 2000;
+    const dayNames = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const total = state.diary.filter(m => m.date === key).reduce((s, m) => s + m.kcal, 0);
+      if (total > maxVal) maxVal = total;
+      days.push({ label: dayNames[d.getDay()], total });
+    }
+
+    days.forEach(d => {
+      const h = d.total > 0 ? Math.max(8, Math.round((d.total / maxVal) * 100)) : 6;
+      const col = document.createElement("div");
+      col.className = "chart-col";
+      col.innerHTML = `
+        <div class="chart-val">${d.total > 0 ? d.total : ""}</div>
+        <div class="chart-bar ${d.total === 0 ? "empty" : ""}" style="height:${h}px"></div>
+        <div class="chart-day">${d.label}</div>
+      `;
+      chart.appendChild(col);
+    });
+
+    const today = todayKey();
+    const list = document.getElementById("diaryList");
+    const todayMeals = state.diary.filter(m => m.date === today);
+    document.getElementById("diaryTitle").textContent = `Сегодня (${todayMeals.reduce((s,m)=>s+m.kcal,0)} ккал)`;
+
+    if (todayMeals.length === 0) {
+      list.innerHTML = `<p class="muted">Записей за сегодня пока нет. Сфотографируйте блюдо на вкладке «Фото».</p>`;
+      return;
+    }
+
+    list.innerHTML = "";
+    todayMeals.forEach(m => {
+      const el = document.createElement("div");
+      el.className = "diary-item";
+      el.innerHTML = `
+        <div>
+          <div style="font-weight:600;font-size:15px;">${escapeHtml(m.dish)}</div>
+          <div class="muted">${m.time} · Б ${m.protein}г · Ж ${m.fat}г · У ${m.carbs}г</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong>${m.kcal} ккал</strong>
+          <button class="icon-btn" style="width:34px;height:34px;font-size:14px;">🗑️</button>
+        </div>
+      `;
+      el.querySelector("button").addEventListener("click", () => {
+        state.diary = state.diary.filter(x => x.id !== m.id);
+        saveJSON(LS.DIARY, state.diary);
+        renderDiary();
+        renderRing();
+      });
+      list.appendChild(el);
+    });
+  }
+
+  // Цель и анкета
+  document.querySelectorAll(".goal-card").forEach(card => {
+    card.addEventListener("click", () => {
+      state.goal = card.dataset.goal;
+      document.querySelectorAll(".goal-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+    });
+  });
+
+  function loadProfileUI() {
+    const p = state.profile;
+    state.goal = p?.goal || "lose";
+    document.getElementById(state.goal === "lose" ? "goalLose" : "goalGain").classList.add("selected");
+    if (!p) return;
+    document.getElementById("pSex").value = p.sex;
+    document.getElementById("pAge").value = p.age;
+    document.getElementById("pHeight").value = p.height;
+    document.getElementById("pWeight").value = p.weight;
+    document.getElementById("pActivity").value = p.activity;
+    document.getElementById("pProducts").value = p.products || "";
+    document.getElementById("pAllergies").value = p.allergies || "";
+    document.getElementById("cPregnant").checked = !!p.conditions?.pregnant;
+    document.getElementById("cDiabetes").checked = !!p.conditions?.diabetes;
+    document.getElementById("cKidney").checked = !!p.conditions?.kidney;
+    document.getElementById("cHeart").checked = !!p.conditions?.heart;
+    document.getElementById("cStomach").checked = !!p.conditions?.stomach;
+    document.getElementById("cEd").checked = !!p.conditions?.ed;
+    const savedMenu = localStorage.getItem(LS.MENU);
+    if (savedMenu) document.getElementById("menuOut").textContent = savedMenu;
+    evaluateProfile(p, false);
+  }
+
+  function evaluateProfile(p, scroll = true) {
+    const safety = document.getElementById("safetyAlert");
+    const normCard = document.getElementById("normCard");
+    const bmi = p.weight / ((p.height / 100) ** 2);
+
+    const reasons = [];
+    if (p.age < 18) reasons.push("возраст до 18 лет");
+    if (p.conditions.pregnant) reasons.push("беременность или кормление грудью");
+    if (p.conditions.diabetes) reasons.push("диабет");
+    if (p.conditions.kidney) reasons.push("болезни почек");
+    if (p.conditions.heart) reasons.push("болезни сердца");
+    if (p.conditions.stomach) reasons.push("болезни желудка");
+    if (p.conditions.ed) reasons.push("расстройство пищевого поведения");
+    if (p.goal === "lose" && bmi < 18.5) reasons.push(`низкий ИМТ (${bmi.toFixed(1)}, меньше 18,5) при цели похудения`);
+    if (p.goal === "gain" && bmi >= 30) reasons.push(`высокий ИМТ (${bmi.toFixed(1)}, от 30) при цели набора веса`);
+
+    if (reasons.length > 0) {
+      p.targetKcal = null;
+      p.blocked = true;
+      safety.className = "alert show alert-warn";
+      safety.innerHTML = `<strong>⚠️ Автоматический расчёт нормы и меню отключён</strong><br/>Причина: ${reasons.join(", ")}. Пожалуйста, обратитесь к врачу или диетологу для безопасного подбора питания.`;
+      normCard.classList.add("hidden");
+      return;
+    }
+
+    safety.className = "alert";
+    // Формула Миффлина — Сан Жеора
+    const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === "male" ? 5 : -161);
+    const tdee = bmr * p.activity;
+    let target;
+    if (p.goal === "lose") {
+      const minSafe = p.sex === "male" ? 1500 : 1200;
+      target = Math.max(minSafe, Math.round(tdee - 400));
+    } else {
+      target = Math.round(tdee + 300);
+    }
+
+    p.bmi = Number(bmi.toFixed(1));
+    p.tdee = Math.round(tdee);
+    p.targetKcal = target;
+    p.blocked = false;
+
+    normCard.classList.remove("hidden");
+    document.getElementById("normSummary").innerHTML =
+      `Ваш ИМТ: <strong>${p.bmi}</strong> · Поддержание: <strong>${p.tdee} ккал</strong><br/>
+       Цель (${p.goal === "lose" ? "похудение" : "набор веса"}): <strong style="font-size:20px;color:var(--accent-dark);">${p.targetKcal} ккал/день</strong>`;
+    if (scroll) normCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  document.getElementById("saveProfileBtn").addEventListener("click", () => {
+    const age = Number(document.getElementById("pAge").value);
+    const height = Number(document.getElementById("pHeight").value);
+    const weight = Number(document.getElementById("pWeight").value);
+    if (!age || !height || !weight) return showAlert("Заполните возраст, рост и вес.");
+    hideAlert();
+
+    const p = {
+      goal: state.goal,
+      sex: document.getElementById("pSex").value,
+      age, height, weight,
+      activity: Number(document.getElementById("pActivity").value),
+      products: document.getElementById("pProducts").value.trim(),
+      allergies: document.getElementById("pAllergies").value.trim(),
+      conditions: {
+        pregnant: document.getElementById("cPregnant").checked,
+        diabetes: document.getElementById("cDiabetes").checked,
+        kidney: document.getElementById("cKidney").checked,
+        heart: document.getElementById("cHeart").checked,
+        stomach: document.getElementById("cStomach").checked,
+        ed: document.getElementById("cEd").checked
+      }
+    };
+
+    evaluateProfile(p, true);
+    state.profile = p;
+    saveJSON(LS.PROFILE, p);
+    renderRing();
+    if (!p.blocked) showAlert("Анкета сохранена и норма рассчитана!", "ok");
+  });
+
+  // Генерация меню
+  document.getElementById("genMenuBtn").addEventListener("click", async () => {
+    const p = state.profile;
+    if (!p || p.blocked || !p.targetKcal) return;
+    const out = document.getElementById("menuOut");
+    const btn = document.getElementById("genMenuBtn");
+    btn.disabled = true;
+    out.textContent = "Составляю меню...";
+    try {
+      const prompt = `Составь понятное дневное меню на русском языке на ${p.targetKcal} ккал (цель: ${p.goal === "lose" ? "похудение" : "набор веса"}).
+Учитывай доступные продукты: ${p.products || "любые обычные продукты"}.
+Аллергии/исключить: ${p.allergies || "нет"}.
+Укажи:
+1. Завтрак, обед, ужин и 1 перекус — с точными граммовками и калориями каждого блюда.
+2. По 1–2 простые замены для каждого приёма пищи.
+3. Короткий список покупок.
+Пиши компактно, без лишних вступлений.`;
+      const text = await callGemini([{ text: prompt }], false);
+      out.textContent = text.trim();
+      localStorage.setItem(LS.MENU, out.textContent);
+    } catch (err) {
+      out.textContent = "";
+      showAlert(formatApiError(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Что съесть дальше?
+  document.getElementById("nextMealBtn").addEventListener("click", async () => {
+    const out = document.getElementById("nextMealOut");
+    const btn = document.getElementById("nextMealBtn");
+    const p = state.profile;
+    if (p?.blocked) {
+      out.textContent = "По вашим ответам в анкете подбор питания отключён. Проконсультируйтесь с врачом.";
+      return;
+    }
+    const eaten = state.diary.filter(m => m.date === todayKey()).reduce((s, m) => s + m.kcal, 0);
+    const left = p?.targetKcal ? Math.max(150, p.targetKcal - eaten) : 500;
+    const products = p?.products || "курица, яйца, крупа, овощи, творог";
+    const allergies = p?.allergies || "нет";
+
+    btn.disabled = true;
+    out.textContent = "Подбираю вариант...";
+    try {
+      const prompt = `Предложи ОДНО простое блюдо, которое можно быстро приготовить из продуктов дома: ${products}.
+Исключить (аллергии): ${allergies}.
+Уложиться примерно в ${Math.min(left, 650)} ккал (осталось до нормы сегодня: ${left} ккал).
+Укажи: название, граммовки, примерные КБЖУ и 2–3 шага приготовления.`;
+      const text = await callGemini([{ text: prompt }], false);
+      out.textContent = text.trim();
+    } catch (err) {
+      out.textContent = "";
+      showAlert(formatApiError(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Настройки ключа
+  const keyInput = document.getElementById("apiKeyInput");
+  keyInput.value = localStorage.getItem(LS.KEY) || "";
+  document.getElementById("saveKeyBtn").addEventListener("click", () => {
+    const k = keyInput.value.trim();
+    if (!k) {
+      localStorage.removeItem(LS.KEY);
+      document.getElementById("keyStatus").textContent = "Ключ удалён.";
+      return;
+    }
+    localStorage.setItem(LS.KEY, k);
+    document.getElementById("keyStatus").textContent = "Ключ сохранён локально.";
+    showAlert("Ключ сохранён!", "ok");
+  });
+
+  document.getElementById("testKeyBtn").addEventListener("click", async () => {
+    const st = document.getElementById("keyStatus");
+    st.textContent = "Проверяю ключ...";
+    try {
+      await callGemini([{ text: "Ответь одним словом: OK" }], false);
+      st.textContent = `✅ Ключ работает! (модель: ${state.activeModel})`;
+    } catch (err) {
+      st.textContent = "❌ " + formatApiError(err);
+    }
+  });
+
+  document.getElementById("clearDataBtn").addEventListener("click", () => {
+    if (!confirm("Удалить весь дневник и анкету?")) return;
+    localStorage.removeItem(LS.DIARY);
+    localStorage.removeItem(LS.PROFILE);
+    localStorage.removeItem(LS.MENU);
+    state.diary = [];
+    state.profile = null;
+    document.getElementById("menuOut").textContent = "";
+    document.getElementById("normCard").classList.add("hidden");
+    document.getElementById("safetyAlert").className = "alert";
+    renderRing();
+    renderDiary();
+    showAlert("Данные очищены.", "ok");
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+  }
+
+  // Инициализация
+  loadProfileUI();
+  renderRing();
+})();
+</script>
+</body>
+</html>
